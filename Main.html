@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Organ Donator & Finder</title>
+  <script>let users = JSON.parse(localStorage.getItem("users")) || {};
+let currentUser = localStorage.getItem("currentUser");
+let donors = JSON.parse(localStorage.getItem("donors")) || [];
+
+function showSection(id) {
+  document.querySelectorAll("section").forEach(sec => sec.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  if (id === "register") updateDonorTable();
+}
+
+document.getElementById("registerForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const username = document.getElementById("regUser").value;
+  const password = document.getElementById("regPass").value;
+
+  if (users[username]) {
+    document.getElementById("regMsg").textContent = "Username already exists.";
+  } else {
+    users[username] = password;
+    localStorage.setItem("users", JSON.stringify(users));
+    document.getElementById("regMsg").textContent = "Registration successful!";
+    this.reset();
+  }
+});
+
+document.getElementById("loginForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const username = document.getElementById("loginUser").value;
+  const password = document.getElementById("loginPass").value;
+
+  if (users[username] === password) {
+    currentUser = username;
+    localStorage.setItem("currentUser", username);
+    document.getElementById("loginMsg").textContent = `Welcome, ${username}!`;
+    this.reset();
+    showSection("register");
+  } else {
+    document.getElementById("loginMsg").textContent = "Invalid credentials.";
+  }
+});
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem("currentUser");
+  document.getElementById("loginMsg").textContent = "Logged out.";
+  showSection("login");
+}
+
+document.getElementById("donorForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  const inputs = this.querySelectorAll("input");
+  const organ = document.getElementById("organType").value.toLowerCase();
+  const donor = {
+    name: inputs[0].value,
+    organ: organ,
+    location: inputs[1].value
+  };
+  donors.push(donor);
+  localStorage.setItem("donors", JSON.stringify(donors));
+  document.getElementById("registerMsg").textContent = "Donor registered successfully!";
+  this.reset();
+  updateDonorTable();
+});
+
+function updateDonorTable() {
+  const tbody = document.getElementById("donorTableBody");
+  tbody.innerHTML = "";
+  donors.forEach(d => {
+    const row = `<tr><td>${d.name}</td><td>${d.organ}</td><td>${d.location}</td></tr>`;
+    tbody.innerHTML += row;
+  });
+}
+
+function searchOrgan() {
+  const query = document.getElementById("searchOrgan").value.toLowerCase();
+  const results = donors.filter(d => d.organ.includes(query));
+  const resultList = document.getElementById("results");
+  resultList.innerHTML = results.length
+    ? results.map(d => `<li>${d.name} - ${d.organ} - ${d.location}</li>`).join("")
+    : "<li>No donors found.</li>";
+}</script>
+  <style>
+    body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #f4f4f4;
+}
+
+header {
+  background: #00796b;
+  color: white;
+  padding: 1em;
+  text-align: center;
+}
+
+nav button {
+  margin: 0.5em;
+  padding: 0.5em 1em;
+  background: #004d40;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+main {
+  padding: 2em;
+}
+
+section {
+  display: none;
+}
+
+section.active {
+  display: block;
+}
+
+form input, select {
+  display: block;
+  margin: 1em 0;
+  padding: 0.5em;
+  width: 100%;
+  max-width: 400px;
+}
+
+form button {
+  padding: 0.5em 1em;
+  background: #00796b;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1em;
+}
+
+th, td {
+  border: 1px solid #ccc;
+  padding: 0.5em;
+  text-align: left;
+}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Organ Donator & Finder</h1>
+    <nav>
+      <button onclick="showSection('login')">Login</button>
+      <button onclick="showSection('registerUser')">Register</button>
+      <button onclick="logout()">Logout</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="login" class="active">
+      <h2>Login</h2>
+      <form id="loginForm">
+        <input type="text" id="loginUser" placeholder="Username" required />
+        <input type="password" id="loginPass" placeholder="Password" required />
+        <button type="submit">Login</button>
+      </form>
+      <p id="loginMsg"></p>
+    </section>
+
+    <section id="registerUser">
+      <h2>User Registration</h2>
+      <form id="registerForm">
+        <input type="text" id="regUser" placeholder="Username" required />
+        <input type="password" id="regPass" placeholder="Password" required />
+        <button type="submit">Register</button>
+      </form>
+      <p id="regMsg"></p>
+    </section>
+
+    <section id="register">
+      <h2>Donor Registration</h2>
+      <form id="donorForm">
+        <input type="text" placeholder="Full Name" required />
+        <select id="organType" required>
+          <option value="">Select Organ</option>
+          <option value="kidney">Kidney</option>
+          <option value="liver">Liver</option>
+          <option value="heart">Heart</option>
+          <option value="lungs">Lungs</option>
+        </select>
+        <input type="text" placeholder="Location" required />
+        <button type="submit">Register</button>
+      </form>
+      <p id="registerMsg"></p>
+
+      <h2>Registered Donors</h2>
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Organ</th><th>Location</th></tr>
+        </thead>
+        <tbody id="donorTableBody"></tbody>
+      </table>
+    </section>
+
+    <section id="search">
+      <h2>Find an Organ</h2>
+      <input type="text" id="searchOrgan" placeholder="Enter organ name..." />
+      <button onclick="searchOrgan()">Search</button>
+      <ul id="results"></ul>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
